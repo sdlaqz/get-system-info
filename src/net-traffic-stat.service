@@ -1,0 +1,16 @@
+[Unit]
+Description=Pre-shutdown tasks
+DefaultDependencies=false
+Before=shutdown.target reboot.target halt.target poweroff.target
+Requires=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/traffic-stat
+TimeoutStopSec=5
+KillMode=none
+User=root
+
+[Install]
+WantedBy=shutdown.target reboot.target

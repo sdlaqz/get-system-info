@@ -1,0 +1,45 @@
+#!/usr/bin/make -f
+# See debhelper(7) (uncomment to enable)
+# output every command that modifies files on the build system.
+#export DH_VERBOSE = 1
+
+
+# see FEATURE AREAS in dpkg-buildflags(1)
+#export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# see ENVIRONMENT in dpkg-buildflags(1)
+# package maintainers to append CFLAGS
+#export DEB_CFLAGS_MAINT_APPEND  = -Wall -pedantic
+# package maintainers to append LDFLAGS
+#export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed
+
+
+%:
+	dh $@ 
+
+override_dh_auto_build:
+	mkdir -p debian/tmp/
+	shc -r -f src/system-info.sh -o src/generate-upload-data
+	shc -r -f src/traffic-stat.sh -o src/traffic-stat
+
+override_dh_auto_install:
+	mkdir -p debian/tmp/usr/bin/
+	mkdir -p debian/tmp/usr/lib/systemd/system/
+	install -D -m 755 src/generate-upload-data debian/tmp/usr/bin/
+	install -D -m 755 src/traffic-stat debian/tmp/usr/bin/
+	install -D -m 644 src/net-traffic-stat.service debian/tmp/usr/lib/systemd/system/
+
+override_dh_auto_clean:
+	rm -rf debian/get-system-info/
+	rm -rf src/*.x.c
+	rm -rf src/generate-upload-data
+	rm -rf src/traffic-stat
+
+# dh_make generated override targets
+# This is example for Cmake (See https://bugs.debian.org/641051 )
+#override_dh_auto_configure:
+#	dh_auto_configure -- #	-DCMAKE_LIBRARY_PATH=$(DEB_HOST_MULTIARCH)
+#	mkdir -p debian/get-system-info/usr/share/get-system-info/bin/
+#	mkdir -p debian/get-system-info/usr/lib/systemd/system/
+#	install -D -m 755 src/generate-upload-data debian/get-system-info/usr/share/get-system-info/
+#	install -D -m 755 src/traffic-stat debian/get-system-info/usr/share/get-system-info/bin/

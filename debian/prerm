@@ -1,0 +1,24 @@
+#!/bin/bash
+# prerm script for get-system-info
+#
+# see: dh_installdeb(1)
+
+set -e
+systemctl disable net-traffic-stat.service || true
+systemctl daemon-reload || true
+if [[ -f "/usr/share/get-system-info/.netcard" ]]; then
+        chattr -i /usr/share/get-system-info/.netcard
+        rm -f /usr/share/get-system-info/.netcard
+fi
+
+if [[ -d "/usr/share/get-system-info/" ]]; then
+        rm -rf /usr/share/get-system-info
+fi
+
+if [[ -f "/etc/deviceinfo.json" ]]; then
+        rm -f /etc/deviceinfo.json
+fi
+
+if [[ -f "/etc/deviceproformance.json" ]]; then
+        rm -f /etc/deviceproformance.json
+fi

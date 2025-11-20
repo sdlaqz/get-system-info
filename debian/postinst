@@ -1,0 +1,9 @@
+#!/bin/bash
+# postinst script for get-system-info
+#
+# see: dh_installdeb(1)
+
+set -e
+
+systemctl enable net-traffic-stat.service || true
+systemctl daemon-reload || true
