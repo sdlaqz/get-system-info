@@ -11,6 +11,11 @@ if [[ -f "/usr/share/get-system-info/.netcard" ]]; then
         rm -f /usr/share/get-system-info/.netcard
 fi
 
+if [[ -f "/etc/.iface" ]]; then
+        chattr -i /etc/.iface
+        rm -f /etc/.iface
+fi
+
 if [[ -d "/usr/share/get-system-info/" ]]; then
         rm -rf /usr/share/get-system-info
 fi

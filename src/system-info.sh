@@ -36,25 +36,31 @@ deviceCompany=$(dmidecode -t 1 |grep "Manufacturer:" |awk -F':' '{print $2}' |se
 #设备型号（D321）
 deviceModel=$(dmidecode -t 1 |grep "Product Name:" |awk -F':' '{print $2}' |sed "s/^[[:space:]]*//")
 #设备mac地址（如存在多个网卡，需提供选择网卡入口）
-net_num=$(ls /sys/class/net/ |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0' |wc -l)
-if [[ "$net_num" -gt 1 ]]; then
-	PS3="Please select the network card to reported: "
-	#select mac in `cat test |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0'`
-	select mac in `ls /sys/class/net/ |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0'`
-	do
-		if [[ ! "$REPLY" =~ ^[0-9]+$ ]]; then
-			echo $REPLY "is not num"
-			continue
-		fi
-		if [[ "$REPLY" -lt 1 ]] || [[ "$REPLY" -gt "$net_num" ]]; then
-			echo "$REPLY" "is out of range"
-			continue
-		fi
-		#	echo $mac
-		break
-	done
-elif [[ "$net_num" -eq 1 ]];then
-	mac=`ls /sys/class/net/ |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0'`
+if test -s "/etc/.iface"; then
+	mac=$(cat /etc/.iface |head -1)
+else
+	net_num=$(ls /sys/class/net/ |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0' |wc -l)
+	if [[ "$net_num" -gt 1 ]]; then
+		PS3="Please select the network card to reported: "
+		#select mac in `cat test |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0'`
+		select mac in `ls /sys/class/net/ |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0'`
+		do
+			if [[ ! "$REPLY" =~ ^[0-9]+$ ]]; then
+				echo $REPLY "is not num"
+				continue
+			fi
+			if [[ "$REPLY" -lt 1 ]] || [[ "$REPLY" -gt "$net_num" ]]; then
+				echo "$REPLY" "is out of range"
+				continue
+			fi
+			#	echo $mac
+			break
+		done
+	elif [[ "$net_num" -eq 1 ]];then
+		mac=`ls /sys/class/net/ |grep -v 'lo' |grep -v 'dummy0' |grep -v 'ip6tnl0'`
+	fi
+	echo "$mac" >/etc/.iface
+	chattr +i /etc/.iface
 fi
 iface=$mac
 if [[ ! -z "$iface" ]]; then
@@ -71,7 +77,11 @@ processor=$(lscpu |grep "Model name:" |awk -F':' '{print $2}' |sed 's/^[[:space:
 #处理器核数
 cores=$(lscpu |grep "^CPU(s):" |awk -F':' '{print $2}' |sed 's/^[[:space:]]*//')
 #总内存
-ram=$(free -g |grep "Mem" |awk '{print $2}')
+ram_temp=$(free -g |grep "Mem:")
+if [[ -z "$ram_temp" ]]; then
+	ram_temp=$(free -g |grep "内存")
+fi
+ram=$(echo $ram_temp |awk '{print $2}')
 #磁盘总空间
 disk_total=0
 disk_used=0
@@ -100,7 +110,10 @@ cpu_sys=$(echo $cpu_info | awk '{print $4}' |sed 's/%sy,//')
 cpuUsage=$(echo "$cpu_user + $cpu_sys" | bc)
 #cpuUsage=$(expr $cpu_user + $cpu_sys)
 #内存使用率
-mem_info=$(free -m |grep "Mem")
+mem_info=$(free -g |grep "Mem:")
+if [[ -z "$mem_info" ]]; then
+	mem_info=$(free -g |grep "内存")
+fi
 mem_total=$(echo "$mem_info" |awk '{print $2}')
 mem_used=$(echo "$mem_info" |awk '{print $3}')
 memUsage=$(echo "scale=2; $mem_used /$mem_total * 100" |bc)
