@@ -1,3 +1,9 @@
+get-system-info (1.0.1) unstable; urgency=medium
+
+  * Only provide the network card selection option when reporting for the first time
+
+ -- shendelong <shendelong@loongson.cn>  Tue, 18 Nov 2025 15:20:35 +0800
+
 get-system-info (1.0.0) unstable; urgency=medium
 
   * Initial release (Closes: #nnnn)  <nnnn is the bug number of your ITP>

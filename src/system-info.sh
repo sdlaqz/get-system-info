@@ -134,35 +134,37 @@ if [[ "$mac_flag" -eq 1 ]];then
 	fi
 	RX_start=0
 	TX_start=0
+	read RX_end TX_end <<< $(cat /proc/net/dev |grep $iface |awk '{print $2, $10}')
 	if [[ -f "/usr/share/get-system-info/.netcard" ]]; then
 		read RX_start TX_start <<< $(cat /usr/share/get-system-info/.netcard |awk '{print $1, $2}')
 		chattr -i /usr/share/get-system-info/.netcard
-	else
-		echo "0 0" >/usr/share/get-system-info/.netcard
-	fi
-	read RX_end TX_end <<< $(cat /proc/net/dev |grep $iface |awk '{print $2, $10}')
-	echo $RX_end $TX_end >/usr/share/get-system-info/.netcard 
-	chattr +i /usr/share/get-system-info/.netcard
-	if [[ -f "/usr/share/get-system-info/.statistics" ]]; then
-		read RX_last TX_last <<< $(cat /usr/share/get-system-info/.statistics |awk '{print $1, $2}')
-		rm /usr/share/get-system-info/.statistics
-		RX_end=$(echo "$RX_end + $RX_last" |bc)
-		TX_end=$(echo "$TX_end + $TX_last" |bc)
-	fi
-	RX_temp=$(echo "$RX_end - $RX_start" |bc)
-	TX_temp=$(echo "$TX_end - $TX_start" |bc)
-	if [[ "$RX_temp" -lt 0 ]] || [[ "$TX_temp" -lt 0 ]]; then
-		RX_temp=0
-		TX_temp=0
-	fi
-	RX=$(echo "scale=2; $RX_temp / 1024 / 1024" |bc)
-	TX=$(echo "scale=2; $TX_temp / 1024 / 1024" |bc)
-	netCard=$(echo "$RX + $TX" | bc)
-	if [[ $netCard == .* ]]; then
-		netCard="0$netCard"
-	fi
+		echo $RX_end $TX_end >/usr/share/get-system-info/.netcard 
+		chattr +i /usr/share/get-system-info/.netcard
+		if [[ -f "/usr/share/get-system-info/.statistics" ]]; then
+			read RX_last TX_last <<< $(cat /usr/share/get-system-info/.statistics |awk '{print $1, $2}')
+			rm /usr/share/get-system-info/.statistics
+			RX_end=$(echo "$RX_end + $RX_last" |bc)
+			TX_end=$(echo "$TX_end + $TX_last" |bc)
+		fi
+		RX_temp=$(echo "$RX_end - $RX_start" |bc)
+		TX_temp=$(echo "$TX_end - $TX_start" |bc)
+		if [[ "$RX_temp" -lt 0 ]] || [[ "$TX_temp" -lt 0 ]]; then
+			RX_temp=0
+			TX_temp=0
+		fi
+		RX=$(echo "scale=2; $RX_temp / 1024 / 1024" |bc)
+		TX=$(echo "scale=2; $TX_temp / 1024 / 1024" |bc)
+		netCard=$(echo "$RX + $TX" | bc)
+		if [[ $netCard == .* ]]; then
+			netCard="0$netCard"
+		fi
 
-	if [[ -z "$netCard" ]]; then
+		if [[ -z "$netCard" ]]; then
+			netCard=0
+		fi
+	else
+		echo $RX_end $TX_end >/usr/share/get-system-info/.netcard 
+		chattr +i /usr/share/get-system-info/.netcard
 		netCard=0
 	fi
 else
